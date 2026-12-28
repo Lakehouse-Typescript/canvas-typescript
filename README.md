@@ -1,12 +1,16 @@
-# canvas-typescript
+# Canvas TypeScript — Draw charts and export PNG images
 
 Draw paths, text, images and charts in Node.js and export them as PNG. The package implements a Canvas 2D context using `skia-typescript` for CPU rasterization and `text-layout-typescript` for glyph shaping.
 
+Node.js 20.17+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/canvas-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+
 ![City bike trips by month, drawn with Chart.js and canvas-typescript](examples/chart.png)
 
-## Local setup
+<a id="local-setup"></a>
 
-Use Node.js 20.17 or newer and place the three repositories side by side. Run these commands from `canvas-typescript` to build the two peers and link their local checkouts.
+## Quick start
+
+Build the [city bike chart](examples/chart.mjs) from three sibling checkouts. Run these commands in `canvas-typescript` to build and link the two drawing libraries.
 
 ```sh
 npm --prefix ../skia-typescript ci
@@ -80,7 +84,7 @@ Chart.js declares its input using DOM types. In TypeScript, import `type ChartIt
 | State  | Save and restore drawing state, change the transform with six numbers or a matrix object, and set line joins, caps and dashes. Angles use radians.                                                                                            |
 | Paint  | Apply CSS named, hexadecimal, RGB and HSL colors, linear, radial and conic gradients, transformed image patterns, global alpha, composite modes, shadows and pixel blur.                                                                      |
 | Text   | Use `measureText`, `fillText` and `strokeText` with alignment, baselines, direction, kerning, spacing and an optional maximum width. Font families resolve to bundled Liberation Sans in regular, italic, bold and bold italic.               |
-| Images | Decode PNG bytes with `loadImage(bytes)`. Pass a Skia image, canvas, registered owner or RGBA image to `drawImage` for placement, scaling or cropping. Smoothing selects linear sampling, and disabling it selects nearest-neighbor sampling. |
+| Images | Decode PNG bytes with `loadImage(bytes)`. Pass a Skia image, canvas, registered owner or RGBA image to `drawImage` for placement, scaling or cropping. Use smoothing for linear sampling or turn it off for nearest-neighbor sampling. |
 | Pixels | Use `createImageData`, `getImageData` and `putImageData` for straight-alpha sRGB RGBA bytes. Reads outside the bitmap return transparent black. Writes accept a dirty rectangle in source pixels.                                             |
 
 ## CSS filters
@@ -89,7 +93,7 @@ The optional `filter-effects-typescript` dependency adds CSS color chains, opaci
 
 ## Canvas lifecycle
 
-`createCanvas(width, height, options)` defaults to 300 × 150 transparent pixels. Each canvas keeps one 2D context. Setting either dimension or calling `resize(width, height)` clears the bitmap, drawing state and current path. The bitmap accepts nonnegative integer dimensions up to 64 × 1024 × 1024 pixels in total.
+`createCanvas(width, height, options)` defaults to 300 × 150 transparent pixels. Each canvas keeps one 2D context. Setting either dimension or calling `resize(width, height)` clears the bitmap, drawing state and current path. The bitmap accepts integer dimensions starting at zero up to 64 × 1024 × 1024 pixels in total.
 
 - `readPixels()` returns an independent `Uint8ClampedArray` in row order.
 - `snapshot()` returns an immutable Skia `Image` and `toBuffer()` returns PNG bytes. Both operations require positive width and height.

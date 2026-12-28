@@ -2,6 +2,22 @@
   "name": "canvas-typescript",
   "version": "0.1.0",
   "description": "Canvas 2D drawing, text and PNG output for Node.js using the TypeScript Skia rasterizer.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lakehouse-Typescript/canvas-typescript.git"
+  },
+  "homepage": "https://github.com/Lakehouse-Typescript/canvas-typescript#readme",
+  "bugs": {
+    "url": "https://github.com/Lakehouse-Typescript/canvas-typescript/issues"
+  },
+  "keywords": [
+    "canvas",
+    "canvas-2d",
+    "graphics",
+    "skia",
+    "png",
+    "typescript"
+  ],
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
@@ -21,6 +37,7 @@
     "fonts",
     "examples",
     "README.md",
+    "FEATURES.md",
     "LICENSE"
   ],
   "scripts": {
