@@ -1,0 +1,6 @@
+export { Canvas, createCanvas } from "./canvas.js"
+export { CanvasRenderingContext2D, type TextMetrics } from "./context.js"
+export { CanvasGradient, CanvasPattern, type CanvasStyle } from "./styles.js"
+export { Path2D, type MatrixInit, type Radius, type FillRule } from "./path.js"
+export { ImageData, loadImage, type CanvasOwner, type CanvasOptions, type ImageSource } from "./bitmap.js"
+export { Image } from "skia-typescript"

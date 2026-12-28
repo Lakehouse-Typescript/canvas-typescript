@@ -1,0 +1,49 @@
+{
+  "name": "canvas-typescript",
+  "version": "0.1.0",
+  "description": "Canvas 2D drawing, text and PNG output for Node.js using the TypeScript Skia rasterizer.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20.17"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "fonts",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "test": "npm run build && npm run typecheck && node --test test/*.test.mjs",
+    "test:package": "npm run build && node scripts/package.mjs",
+    "demo": "npm run build && node examples/chart.mjs",
+    "link:local": "node scripts/link-local.mjs",
+    "format": "prettier --write src test scripts examples/*.mjs *.md package.json tsconfig*.json",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "skia-typescript": ">=0.1",
+    "text-layout-typescript": ">=0.1"
+  },
+  "devDependencies": {
+    "@types/node": ">=20",
+    "typescript": ">=5.9",
+    "prettier": ">=3",
+    "chart.js": ">=4"
+  },
+  "optionalDependencies": {
+    "filter-effects-typescript": ">=0.1"
+  }
+}
