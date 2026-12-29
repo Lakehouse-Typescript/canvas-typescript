@@ -1,6 +1,6 @@
-# Canvas TypeScript — Draw charts and export PNG images
+# Canvas TypeScript
 
-Draw paths, text, images and charts in Node.js and export them as PNG. The package implements a Canvas 2D context using `skia-typescript` for CPU rasterization and `text-layout-typescript` for glyph shaping.
+Draw a chart in Node.js with the Canvas 2D API and save it as a PNG. You can use Chart.js or draw paths, text and images directly. `skia-typescript` renders the pixels on the CPU, and `text-layout-typescript` shapes the text.
 
 Node.js 20.17+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/canvas-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
@@ -10,7 +10,7 @@ Node.js 20.17+ · [Quick start](#quick-start) · [Features](https://github.com/L
 
 ## Quick start
 
-Build the [city bike chart](examples/chart.mjs) from three sibling checkouts. Run these commands in `canvas-typescript` to build and link the two drawing libraries.
+The [city bike chart](examples/chart.mjs) compares monthly rides across two years. Check out `canvas-typescript`, `skia-typescript` and `text-layout-typescript` side by side, then run these commands in `canvas-typescript`.
 
 ```sh
 npm --prefix ../skia-typescript ci
@@ -23,9 +23,13 @@ npm test
 npm run demo
 ```
 
-The demo writes `build/chart.png`. Run `npm run test:package` to install a tarball in a temporary directory, type-check a strict ESM consumer and reproduce the chart from the packaged files.
+Open `build/chart.png`. The `81k` marker above July shows the busiest month.
+
+To check the packaged library, run `npm run test:package`. It installs the archive in a temporary directory, checks the types in a strict ES module project and renders the chart again.
 
 ## Draw a card
+
+Save this as `card.mjs` in the repository root. Run `node card.mjs` to create `card.png` with a white title on a blue-green gradient.
 
 ```js
 import { writeFile } from "node:fs/promises"
@@ -51,7 +55,7 @@ await writeFile("card.png", canvas.toBuffer())
 
 ## Use Chart.js
 
-Pass the canvas or its 2D context directly to [Chart.js in Node](https://www.chartjs.org/docs/latest/getting-started/using-from-node-js.html). Export the image before destroying the chart.
+[Chart.js in Node](https://www.chartjs.org/docs/latest/getting-started/using-from-node-js.html) accepts either a canvas or its 2D context. Save this as `trips.mjs` and run `node trips.mjs` to plot the May–July figures in `trips.png`. Save the PNG before calling `chart.destroy()`.
 
 ```js
 import { writeFile } from "node:fs/promises"
@@ -89,7 +93,7 @@ Chart.js declares its input using DOM types. In TypeScript, import `type ChartIt
 
 ## CSS filters
 
-The optional `filter-effects-typescript` dependency adds CSS color chains, opacity, drop shadows and blur to `ctx.filter`. Build that sibling before running `npm run link:local` to enable it in a source checkout. Basic pixel blur is built in. The filter applies to each draw operation and participates in `save()` and `restore()`.
+The optional `filter-effects-typescript` dependency adds CSS color chains, opacity, drop shadows and blur to `ctx.filter`. To enable it locally, build `filter-effects-typescript` alongside this repository before running `npm run link:local`. Basic pixel blur is built in. The filter applies to each draw operation, and `save()` and `restore()` preserve it.
 
 ## Canvas lifecycle
 

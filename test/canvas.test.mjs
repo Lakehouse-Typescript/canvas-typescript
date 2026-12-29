@@ -362,3 +362,79 @@ test("shadows and blur draw in device pixels while respecting the saved clip", (
     [...alpha].sort((a, b) => a - b),
   )
 })
+
+test("shapes outside any edge can cast a shadow back onto the bitmap", () => {
+  for (const [dx, dy, x, y] of [
+    [10, 0, -7, 2],
+    [-10, 0, 21, 2],
+    [0, 10, 2, -7],
+    [0, -10, 2, 16],
+    [1e8, -1e8, 2 - 1e8, 3 + 1e8],
+  ]) {
+    const ctx = context(20, 14)
+    ctx.fillStyle = "red"
+    ctx.shadowColor = "blue"
+    ctx.shadowOffsetX = dx
+    ctx.shadowOffsetY = dy
+    ctx.fillRect(x, y, 4, 4)
+    assert.deepEqual(pixel(ctx, x + dx + 1, y + dy + 1), blue)
+    assert.deepEqual(pixel(ctx, x + dx - 1, y + dy), transparent)
+    assert.equal(ctx.canvas.version, 1)
+  }
+})
+
+test("shadow offsets use device pixels and the clip applies to the result", () => {
+  const ctx = context(16, 12)
+  ctx.save()
+  ctx.rect(3, 0, 5, 12)
+  ctx.clip()
+  ctx.translate(2, 0)
+  ctx.scale(2, 2)
+  ctx.shadowColor = "blue"
+  ctx.shadowOffsetX = 12
+  ctx.fillRect(-6, 1, 4, 3)
+  assert.deepEqual(pixel(ctx, 2, 4), transparent)
+  assert.deepEqual(pixel(ctx, 3, 4), blue)
+  assert.deepEqual(pixel(ctx, 7, 4), blue)
+  assert.deepEqual(pixel(ctx, 8, 4), transparent)
+  ctx.restore()
+  ctx.fillStyle = "red"
+  ctx.fillRect(0, 0, 2, 2)
+  assert.deepEqual(pixel(ctx, 0, 0), red)
+  assert.deepEqual(pixel(ctx, 12, 0), transparent)
+})
+
+test("cropping after a fractional shadow or blur matches drawing into a smaller canvas", () => {
+  for (const settings of [
+    { shadowColor: "blue", shadowBlur: 4 },
+    { shadowColor: "blue", shadowOffsetX: 2.5, shadowOffsetY: -0.25 },
+    { filter: "blur(2px)" },
+  ]) {
+    function render(padding) {
+      const ctx = context(12 + padding * 2, 10 + padding * 2)
+      ctx.translate(padding, padding)
+      Object.assign(ctx, settings)
+      ctx.fillStyle = "red"
+      ctx.fillRect(-5, 1, 5, 8)
+      return ctx.getImageData(padding, padding, 12, 10).data
+    }
+    const expected = render(12)
+    assert.ok(expected.some(Boolean))
+    assert.deepEqual(render(0), expected)
+  }
+})
+
+test("an oversized blur leaves both pixels and drawing state intact", () => {
+  const ctx = context(8, 8)
+  ctx.fillStyle = "red"
+  ctx.fillRect(0, 0, 8, 8)
+  ctx.globalCompositeOperation = "copy"
+  ctx.shadowColor = "blue"
+  ctx.shadowBlur = 1e8
+  assert.throws(() => ctx.fillRect(1, 1, 2, 2), RangeError)
+  assert.deepEqual(pixel(ctx, 7, 7), red)
+  assert.equal(ctx.canvas.version, 1)
+  ctx.shadowBlur = 0
+  ctx.fillRect(1, 1, 2, 2)
+  assert.deepEqual(pixel(ctx, 7, 7), transparent)
+})

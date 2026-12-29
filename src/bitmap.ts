@@ -1,3 +1,4 @@
+import { isUint8Array, isUint8ClampedArray } from "node:util/types"
 import { Canvas as Raster, Image, type ImageDataLike } from "skia-typescript"
 
 export interface CanvasOwner {
@@ -25,21 +26,56 @@ function size(width: number, height: number) {
   return width * height * 4
 }
 
+type Pixels = ImageDataLike["data"]
+
+function checkPixels(data: Pixels, length: number) {
+  if ((!isUint8ClampedArray(data) && !isUint8Array(data)) || data.length !== length)
+    throw new RangeError("Expected four RGBA bytes per pixel")
+}
+
+// A full-width band can move in one copy, including a vertically clipped frame.
+function copyRows(
+  source: Pixels,
+  sourceWidth: number,
+  from: number,
+  target: Pixels,
+  targetWidth: number,
+  to: number,
+  width: number,
+  height: number,
+) {
+  if (width === sourceWidth && width === targetWidth) {
+    const end = from + height * width * 4
+    target.set(from === 0 && end === source.length ? source : source.subarray(from, end), to)
+    return
+  }
+  for (let row = 0; row < height; row++) {
+    target.set(source.subarray(from, from + width * 4), to)
+    from += sourceWidth * 4
+    to += targetWidth * 4
+  }
+}
+
 export class ImageData {
   readonly data: Uint8ClampedArray
   readonly width: number
   readonly height: number
   readonly colorSpace = "srgb"
   constructor(width: number, height: number)
-  constructor(data: Uint8ClampedArray, width: number, height?: number)
-  constructor(input: number | Uint8ClampedArray, w: number, h?: number) {
+  /** Share the supplied RGBA8 view, including its byte offset. */
+  constructor(data: Pixels, width: number, height?: number)
+  constructor(input: number | Pixels, w: number, h?: number) {
     this.width = typeof input === "number" ? input : w
     this.height = typeof input === "number" ? w : (h ?? input.length / (4 * w))
     const length = size(this.width, this.height)
     if (!length) throw new RangeError("ImageData needs positive dimensions")
-    this.data = typeof input === "number" ? new Uint8ClampedArray(length) : input
-    if (!(this.data instanceof Uint8ClampedArray) || length !== this.data.length)
-      throw new RangeError("Expected four RGBA bytes per pixel")
+    if (typeof input === "number") this.data = new Uint8ClampedArray(length)
+    else {
+      checkPixels(input, length)
+      this.data = isUint8ClampedArray(input)
+        ? input
+        : new Uint8ClampedArray(input.buffer, input.byteOffset, length)
+    }
   }
 }
 
@@ -78,6 +114,14 @@ export class Bitmap {
     if (!this.pixels.length) throw new RangeError("The canvas has no pixels")
     return Image.fromRGBA(this.width, this.height, this.pixels)
   }
+  copyTo<T extends ImageDataLike>(target: T) {
+    const { width, height, data } = target
+    if (width !== this.width || height !== this.height)
+      throw new RangeError("Expected the same dimensions as the canvas")
+    checkPixels(data, this.pixels.length)
+    data.set(this.pixels)
+    return target
+  }
   read(x: number, y: number, width: number, height: number) {
     x = Math.trunc(x)
     y = Math.trunc(y)
@@ -94,21 +138,26 @@ export class Bitmap {
     }
     const output = new ImageData(width, height)
     const left = Math.max(0, x),
-      right = Math.min(this.width, x + width)
-    if (right > left)
-      for (let row = Math.max(0, y); row < Math.min(this.height, y + height); row++) {
-        const offset = row * this.width
-        output.data.set(
-          this.pixels.subarray(4 * (offset + left), 4 * (offset + right)),
-          4 * ((row - y) * width + left - x),
-        )
-      }
+      right = Math.min(this.width, x + width),
+      top = Math.max(0, y),
+      bottom = Math.min(this.height, y + height)
+    if (right > left && bottom > top)
+      copyRows(
+        this.pixels,
+        this.width,
+        4 * (top * this.width + left),
+        output.data,
+        width,
+        4 * ((top - y) * width + left - x),
+        right - left,
+        bottom - top,
+      )
     return output
   }
   write(image: ImageDataLike, dx: number, dy: number, x = 0, y = 0, w = image.width, h = image.height) {
     if (![dx, dy, x, y, w, h].every(Number.isFinite) || !this.pixels.length) return
     const { width, height, data } = image
-    if (size(width, height) !== data.length) throw new RangeError("Invalid RGBA data")
+    checkPixels(data, size(width, height))
     dx = Math.trunc(dx)
     dy = Math.trunc(dy)
     x = Math.trunc(x)
@@ -128,11 +177,16 @@ export class Bitmap {
     const top = Math.max(0, y, -dy),
       bottom = Math.min(height, y + h, this.height - dy)
     if (right <= left || bottom <= top) return
-    for (let row = top; row < bottom; row++)
-      this.pixels.set(
-        data.subarray(4 * (row * width + left), 4 * (row * width + right)),
-        4 * ((row + dy) * this.width + dx + left),
-      )
+    copyRows(
+      data,
+      width,
+      4 * (top * width + left),
+      this.pixels,
+      this.width,
+      4 * ((top + dy) * this.width + dx + left),
+      right - left,
+      bottom - top,
+    )
     this.changed()
   }
 }

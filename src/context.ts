@@ -29,6 +29,7 @@ import { fontSpec, metrics, textPath, type TextState } from "./text.js"
 export type { TextMetrics } from "./text.js"
 
 type CompositeOperation = keyof typeof blends
+type Draw = (canvas: Raster, paint: Paint) => void
 interface State extends TextState {
   fillStyle: CanvasStyle
   strokeStyle: CanvasStyle
@@ -362,54 +363,66 @@ export class CanvasRenderingContext2D extends PathBuilder {
     }
     return paint
   }
-  #draw(paint: Paint, draw: (canvas: Raster, paint: Paint) => void) {
+  #render(draw: Draw, paint: Paint, blur: number, dx = 0, dy = 0, sigma = 0) {
+    // Move the source window to the pixels that can reach the destination.
+    // Even a distant shadow only needs a canvas-sized window plus filter margins.
+    const shiftX = Math.trunc(dx),
+      shiftY = Math.trunc(dy)
+    const effects = this.#state.effects,
+      pad = effects?.outsets
+    const radius = Math.ceil(3 * blur) + Math.ceil(3 * sigma)
+    // Sample fractional offsets after filtering, with a neighbor on each side.
+    const mx = radius + Number(dx !== shiftX),
+      my = radius + Number(dy !== shiftY)
+    const left = mx + Math.ceil(pad?.right ?? 0),
+      top = my + Math.ceil(pad?.bottom ?? 0)
+    const width = this.#bitmap.width + left + mx + Math.ceil(pad?.left ?? 0),
+      height = this.#bitmap.height + top + my + Math.ceil(pad?.top ?? 0)
+    const limit = effects ? 32 : 64
+    if (width * height > limit * 1024 * 1024)
+      throw new RangeError(`Filtered canvas exceeds ${limit} Mi pixels`)
+    const data = new Uint8ClampedArray(width * height * 4)
+    const temp = new Raster(width, height, data)
+    temp.setMatrix(Matrix.translate(left + shiftX, top + shiftY).concat(this.transformMatrix))
+    draw(temp, paint)
+    effects?.applyInPlace({ width, height, data })
+    let image = Image.fromRGBA(width, height, data)
+    if (blur) image = image.blur(blur)
+    if (sigma) image = image.blur(sigma)
+    return { image, x: dx - shiftX - left, y: dy - shiftY - top }
+  }
+  #draw(paint: Paint, draw: Draw) {
     const b = this.#bitmap,
       canvas = b.drawing
     if (!b.pixels.length || !this.transformMatrix.invert()) return
     const mode = blends[this.globalCompositeOperation]
     const layer = isolated.has(mode)
-    if (layer) canvas.saveLayer({ blendMode: mode })
     const blend = layer ? "srcOver" : mode
+    const shadow = color(this.shadowColor)
+    const hasShadow = shadow >>> 24 > 0 && !!(this.shadowBlur || this.shadowOffsetX || this.shadowOffsetY)
+    const effects = this.#state.effects
+    const blur = effects ? 0 : parseFloat(this.filter.slice(5)) || 0
+    // Finish all temporary renders before opening a layer that could clear the destination.
+    const mask = hasShadow
+      ? this.#render(draw, paint, blur, this.shadowOffsetX, this.shadowOffsetY, this.shadowBlur / 2)
+      : undefined
+    const source = effects || blur ? this.#render(draw, paint, blur) : undefined
+    if (layer) canvas.saveLayer({ blendMode: mode })
     try {
-      const shadow = color(this.shadowColor)
-      const hasShadow = shadow >>> 24 > 0 && !!(this.shadowBlur || this.shadowOffsetX || this.shadowOffsetY)
-      const effects = this.#state.effects
-      const blur = effects ? 0 : parseFloat(this.filter.slice(5)) || 0
-      if (hasShadow || blur || effects) {
-        // Source pixels beyond the canvas can cast a visible shadow back into it.
-        const pad = effects?.outsets
-        const left = Math.ceil(pad?.right ?? 0),
-          top = Math.ceil(pad?.bottom ?? 0)
-        const width = b.width + left + Math.ceil(pad?.left ?? 0),
-          height = b.height + top + Math.ceil(pad?.top ?? 0)
-        if (effects && width * height > 32 * 1024 * 1024)
-          throw new RangeError("Filtered canvas exceeds 32 Mi pixels")
-        const temp = new Raster(width, height)
-        temp.setMatrix(Matrix.translate(left, top).concat(this.transformMatrix))
-        draw(temp, paint)
-        const data = temp.readPixels()
-        effects?.applyInPlace({ width, height, data })
-        let image = Image.fromRGBA(width, height, data)
-        if (blur) image = image.blur(blur)
+      if (mask || source) {
         canvas.withSave((c) => {
           c.resetMatrix()
-          if (hasShadow) {
-            const mask = this.shadowBlur ? image.blur(this.shadowBlur / 2) : image
+          if (mask) {
             const tint = new ColorFilter(
               (argb) =>
                 ((Math.round(((argb >>> 24) * (shadow >>> 24)) / 255) << 24) | (shadow & 0xffffff)) >>> 0,
             )
-            c.drawImage(
-              mask,
-              this.shadowOffsetX - left,
-              this.shadowOffsetY - top,
-              { colorFilter: tint, blendMode: blend },
-              "linear",
-            )
+            c.drawImage(mask.image, mask.x, mask.y, { colorFilter: tint, blendMode: blend }, "linear")
           }
-          c.drawImage(image, -left, -top, { blendMode: blend })
+          if (source) c.drawImage(source.image, source.x, source.y, { blendMode: blend })
         })
-      } else draw(canvas, paint.setBlendMode(blend))
+      }
+      if (!source) draw(canvas, paint.setBlendMode(blend))
     } finally {
       if (layer) canvas.restore()
     }

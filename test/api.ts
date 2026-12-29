@@ -31,3 +31,12 @@ const chart = new Chart(canvas as unknown as ChartItem, {
   data: { labels: ["A"], datasets: [{ data: [1] }] },
 })
 chart.destroy()
+
+const rgba = new Uint8Array(canvas.width * canvas.height * 4)
+const frame = new ImageData(rgba, canvas.width)
+ctx.putImageData(frame, 0, 0)
+const captured: ImageData = canvas.toImageData()
+const reusable = { width: canvas.width, height: canvas.height, data: rgba, pts: 0 }
+const sameFrame: typeof reusable = canvas.toImageData(reusable)
+ctx.putImageData(sameFrame, 0, 0)
+ctx.putImageData(captured, 0, 0)

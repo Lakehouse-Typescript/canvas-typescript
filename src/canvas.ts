@@ -1,4 +1,5 @@
-import { Bitmap, type CanvasOptions } from "./bitmap.js"
+import type { ImageDataLike } from "skia-typescript"
+import { Bitmap, ImageData, type CanvasOptions } from "./bitmap.js"
 import { CanvasRenderingContext2D } from "./context.js"
 
 export class Canvas {
@@ -34,6 +35,14 @@ export class Canvas {
   }
   readPixels() {
     return this.#bitmap.pixels.slice()
+  }
+  /** Copy straight RGBA8 pixels into a fresh image or a reusable frame. */
+  toImageData(): ImageData
+  toImageData<T extends ImageDataLike>(target: T): T
+  toImageData(target?: ImageDataLike) {
+    if (!this.#bitmap.pixels.length) throw new RangeError("The canvas has no pixels")
+    if (target === undefined) return new ImageData(this.readPixels(), this.width, this.height)
+    return this.#bitmap.copyTo(target)
   }
   snapshot() {
     return this.#bitmap.snapshot()

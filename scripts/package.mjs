@@ -4,6 +4,7 @@ import { copyFile, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "n
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { loadImage } from "canvas-typescript"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const consumer = await mkdtemp(join(tmpdir(), "canvas-typescript-"))
@@ -74,10 +75,17 @@ try {
     stdio: "inherit",
   })
   const png = await readFile(join(consumer, "chart.png"))
-  assert.ok(
-    png.equals(await readFile(join(examples, "chart.png"))),
+  // The preview may have been compressed by a different version of the Skia peer.
+  const preview = loadImage(await readFile(join(examples, "chart.png")))
+  const chart = loadImage(png)
+  assert.equal(chart.width, preview.width)
+  assert.equal(chart.height, preview.height)
+  assert.deepEqual(
+    chart.readPixels(),
+    preview.readPixels(),
     "Generated chart differs from the packaged preview",
   )
+  assert.ok(png.equals(chart.encodeToBytes()), "PNG encoding is inconsistent for the same pixels")
   console.log("Packed canvas-typescript passed the strict TypeScript and Chart.js checks.")
 } finally {
   await rm(consumer, { recursive: true, force: true })

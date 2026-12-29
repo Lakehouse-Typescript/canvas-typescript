@@ -37,3 +37,19 @@ test("filters apply once per draw operation and preserve input image pixels", { 
   assert.deepEqual(Array.from(ctx.getImageData(4, 4, 1, 1).data), [54, 54, 54, 128])
   assert.deepEqual(Array.from(src.getImageData(1, 1, 1, 1).data), [255, 0, 0, 255])
 })
+
+test("the canvas shadow includes the filtered image beyond the viewport", { skip: !optional }, () => {
+  const canvas = createCanvas(20, 14)
+  const ctx = canvas.getContext("2d")
+  const source = createCanvas(4, 4)
+  source.getContext("2d").fillRect(0, 0, 4, 4)
+  ctx.filter = "drop-shadow(6px 0 0 lime) opacity(50%)"
+  ctx.shadowColor = "blue"
+  ctx.shadowOffsetX = 14
+  ctx.drawImage(source, -12, 3)
+  const pixel = (x) => Array.from(ctx.getImageData(x, 4, 1, 1).data)
+  assert.deepEqual(pixel(3), [0, 0, 255, 128])
+  assert.deepEqual(pixel(7), [0, 0, 0, 0])
+  assert.deepEqual(pixel(9), [0, 0, 255, 128])
+  assert.equal(canvas.version, 1)
+})
