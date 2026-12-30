@@ -17,13 +17,14 @@ npm --prefix ../skia-typescript ci
 npm --prefix ../skia-typescript run build
 npm --prefix ../text-layout-typescript ci
 npm --prefix ../text-layout-typescript run build
-npm ci --legacy-peer-deps
-npm run link:local
+npm ci
 npm test
 npm run demo
 ```
 
 Open `build/chart.png`. The `81k` marker above July shows the busiest month.
+
+Both `npm ci` and `npm install` link built sibling packages automatically. If you build a sibling later or use `--ignore-scripts`, run `npm run link:local` in `canvas-typescript`.
 
 To check the packaged library, run `npm run test:package`. It installs the archive in a temporary directory, checks the types in a strict ES module project and renders the chart again.
 

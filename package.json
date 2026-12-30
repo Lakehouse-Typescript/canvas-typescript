@@ -46,6 +46,7 @@
     "test": "npm run build && npm run typecheck && node --test test/*.test.mjs",
     "test:package": "npm run build && node scripts/package.mjs",
     "demo": "npm run build && node examples/chart.mjs",
+    "prepare": "node scripts/link-local.mjs --if-available",
     "link:local": "node scripts/link-local.mjs",
     "format": "prettier --write src test scripts examples/*.mjs *.md package.json tsconfig*.json",
     "prepack": "npm run build",
