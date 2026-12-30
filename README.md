@@ -2,7 +2,7 @@
 
 Draw a chart in Node.js with the Canvas 2D API and save it as a PNG. You can use Chart.js or draw paths, text and images directly. `skia-typescript` renders the pixels on the CPU, and `text-layout-typescript` shapes the text.
 
-Node.js 20.17+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/canvas-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 20.17+ · [Quick start](#quick-start) · [Next step](#check-label-placement) · [Features](https://github.com/Lakehouse-Typescript/canvas-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ![City bike trips by month, drawn with Chart.js and canvas-typescript](examples/chart.png)
 
@@ -105,6 +105,10 @@ The optional `filter-effects-typescript` dependency adds CSS color chains, opaci
 - `version` increases when the bitmap is drawn into, written to or resized. Use `options.onChange` to invalidate a cached render.
 
 To embed a drawing surface in a DOM element, pass the element as `options.owner`. The context exposes that element through `ctx.canvas`, and other contexts can use the registered element as an image source. Forward element dimension changes to `canvas.resize(width, height)` to keep the backing bitmap in sync.
+
+## Check label placement
+
+Change a month label in the chart to a longer name and render it again. Use [Text Layout](https://github.com/Lakehouse-Typescript/text-layout-typescript) to measure the new label, then compare its width with the space between ticks.
 
 ## License
 
