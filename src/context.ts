@@ -8,11 +8,9 @@ import {
   rect,
   type ImageDataLike,
   type Sampling,
-  type StrokeCap,
-  type StrokeJoin,
 } from "skia-typescript"
 import { asImage, Bitmap, ImageData, type CanvasOwner, type ImageSource } from "./bitmap.js"
-import { parseFilter, type Filter } from "./filter.js"
+import { parseFilter } from "./filter.js"
 import { finite, matrix, Path2D, PathBuilder, unwrap, type FillRule, type MatrixInit } from "./path.js"
 import {
   blends,
@@ -25,61 +23,10 @@ import {
   radial,
   type CanvasStyle,
 } from "./styles.js"
-import { fontSpec, metrics, textPath, type TextState } from "./text.js"
+import { fontSpec, metrics, textPath } from "./text.js"
+import { type CompositeOperation, type State, defaults, isolated } from "./drawing-state.js"
 export type { TextMetrics } from "./text.js"
-
-type CompositeOperation = keyof typeof blends
 type Draw = (canvas: Raster, paint: Paint) => void
-interface State extends TextState {
-  fillStyle: CanvasStyle
-  strokeStyle: CanvasStyle
-  lineWidth: number
-  lineCap: StrokeCap
-  lineJoin: StrokeJoin
-  miterLimit: number
-  dash: number[]
-  lineDashOffset: number
-  globalAlpha: number
-  globalCompositeOperation: CompositeOperation
-  imageSmoothingEnabled: boolean
-  imageSmoothingQuality: "low" | "medium" | "high"
-  shadowBlur: number
-  shadowColor: string
-  shadowOffsetX: number
-  shadowOffsetY: number
-  filter: string
-  effects?: Filter
-}
-function defaults(): State {
-  return {
-    fillStyle: "#000000",
-    strokeStyle: "#000000",
-    lineWidth: 1,
-    lineCap: "butt",
-    lineJoin: "miter",
-    miterLimit: 10,
-    dash: [],
-    lineDashOffset: 0,
-    globalAlpha: 1,
-    globalCompositeOperation: "source-over",
-    imageSmoothingEnabled: true,
-    imageSmoothingQuality: "low",
-    font: "10px sans-serif",
-    textAlign: "start",
-    textBaseline: "alphabetic",
-    direction: "inherit",
-    fontKerning: "auto",
-    letterSpacing: "0px",
-    wordSpacing: "0px",
-    shadowBlur: 0,
-    shadowColor: "rgba(0, 0, 0, 0)",
-    shadowOffsetX: 0,
-    shadowOffsetY: 0,
-    filter: "none",
-  }
-}
-// In these modes transparent source pixels outside a shape affect the destination.
-const isolated = new Set(["src", "srcIn", "srcOut", "dstIn", "dstATop"])
 function bounds(x: number, y: number, w: number, h: number) {
   return rect(Math.min(x, x + w), Math.min(y, y + h), Math.abs(w), Math.abs(h))
 }

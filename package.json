@@ -48,7 +48,10 @@
     "demo": "npm run build && node examples/chart.mjs",
     "link:local": "node scripts/link-local.mjs",
     "format": "prettier --write src test scripts examples/*.mjs *.md package.json tsconfig*.json",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "lint": "node scripts/lint.mjs",
+    "lint:folders": "node scripts/lint.mjs --folders",
+    "lint:code": "oxlint . --disable-nested-config --format unix"
   },
   "peerDependencies": {
     "skia-typescript": ">=0.1",
@@ -56,6 +59,7 @@
   },
   "devDependencies": {
     "@types/node": ">=20",
+    "oxlint": ">=1.95.0",
     "typescript": ">=5.9",
     "prettier": ">=3",
     "chart.js": ">=4"
