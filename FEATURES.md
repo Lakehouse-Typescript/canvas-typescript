@@ -1,6 +1,8 @@
 # Canvas TypeScript features
 
-Follow the [local setup](README.md#quick-start) and run `npm run demo`. The [city bike example](examples/chart.mjs) draws a monthly chart with a gradient, a custom legend and a marker for the peak month. Compare `build/chart.png` with the [sample image](examples/chart.png).
+[Project overview](README.md) · [Quick start](README.md#quick-start)
+
+Run `npm run demo` after setup to draw the [city bike chart](examples/chart.mjs). Open `build/chart.png` and compare the gradient, legend and peak month marker with the [sample image](examples/chart.png).
 
 ## Draw a scene
 

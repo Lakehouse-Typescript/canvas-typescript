@@ -2,7 +2,7 @@
 
 Draw a chart in Node.js with the Canvas 2D API and save it as a PNG. You can use Chart.js or draw paths, text and images directly. `skia-typescript` renders the pixels on the CPU, and `text-layout-typescript` shapes the text.
 
-Node.js 20.17+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Next step](#check-label-placement) · [Features](https://github.com/Lakehouse-Typescript/canvas-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 20.17+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Check label placement](#check-label-placement) · [Features](https://github.com/Lakehouse-Typescript/canvas-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ![City bike trips by month, drawn with Chart.js and canvas-typescript](examples/chart.png)
 
