@@ -2,7 +2,7 @@
 
 Draw a chart in Node.js with the Canvas 2D API and save it as a PNG. You can use Chart.js or draw paths, text and images directly. `skia-typescript` renders the pixels on the CPU, and `text-layout-typescript` shapes the text.
 
-Node.js 20.17+ · [Quick start](#quick-start) · [Next step](#check-label-placement) · [Features](https://github.com/Lakehouse-Typescript/canvas-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 20.17+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Next step](#check-label-placement) · [Features](https://github.com/Lakehouse-Typescript/canvas-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ![City bike trips by month, drawn with Chart.js and canvas-typescript](examples/chart.png)
 
@@ -27,6 +27,30 @@ Open `build/chart.png`. The `81k` marker above July shows the busiest month.
 Both `npm ci` and `npm install` link built sibling packages automatically. If you build a sibling later or use `--ignore-scripts`, run `npm run link:local` in `canvas-typescript`.
 
 To check the packaged library, run `npm run test:package`. It installs the archive in a temporary directory, checks the types in a strict ES module project and renders the chart again.
+
+## Install from source
+
+Clone [Skia](https://github.com/Lakehouse-Typescript/skia-typescript) and [Text Layout](https://github.com/Lakehouse-Typescript/text-layout-typescript) alongside `canvas-typescript`. From their parent directory, pack all three libraries and try them in a temporary app.
+
+```sh
+app=$(mktemp -d)
+for repo in skia-typescript text-layout-typescript canvas-typescript; do
+  (cd "$repo" && npm install && npm pack --silent --pack-destination "$app")
+done
+npm --prefix "$app" install "$app"/*.tgz
+cd "$app"
+node --input-type=module <<'JS'
+import { createCanvas } from "canvas-typescript"
+
+const canvas = createCanvas(1, 1)
+const ctx = canvas.getContext("2d")
+ctx.fillStyle = "#007d77"
+ctx.fillRect(0, 0, 1, 1)
+console.log([...canvas.readPixels()])
+JS
+```
+
+The example prints `[ 0, 125, 119, 255 ]`, the RGBA values for one opaque teal pixel. For [CSS filters](#css-filters), clone [Filter Effects](https://github.com/Lakehouse-Typescript/filter-effects-typescript) alongside the others and add `filter-effects-typescript` before `canvas-typescript` in the loop.
 
 ## Draw a card
 
